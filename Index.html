@@ -1,0 +1,181 @@
+Perfetto! ⚽ Ora costruiamo la nostra applicazione.
+
+PASSO 5 – Inseriamo il codice
+
+Nell'editor di GitHub, tocca lo spazio bianco e incolla tutto questo codice:
+
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronostici Calcistici 2.0 PRO</title>
+<style>
+body {
+  margin:0;
+  background:#101827;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:20px;
+}
+header {
+  text-align:center;
+  color:#00e6a0;
+}
+.card {
+  background:#1e293b;
+  padding:18px;
+  border-radius:15px;
+  margin:15px 0;
+}
+input {
+  box-sizing:border-box;
+  width:100%;
+  padding:13px;
+  margin:7px 0 12px;
+  border-radius:8px;
+  border:0;
+  font-size:16px;
+}
+label {color:#b9c8dc;}
+button {
+  width:100%;
+  padding:15px;
+  border:0;
+  border-radius:9px;
+  background:#00d99a;
+  color:#102030;
+  font-weight:bold;
+  font-size:17px;
+}
+.result {
+  font-size:18px;
+  line-height:1.9;
+}
+small {color:#9eafc5;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>⚽ PRONOSTICI</h1>
+<h2>CALCISTICI 2.0 PRO</h2>
+<p>Analisi statistica del calcio</p>
+</header>
+
+<div class="card">
+<h3>🏆 Inserisci la partita</h3>
+
+<label>Squadra di casa</label>
+<input id="casa" placeholder="Es. Inter">
+
+<label>Squadra ospite</label>
+<input id="ospite" placeholder="Es. Milan">
+
+<h3>📊 Statistiche medie</h3>
+
+<label>Gol segnati in media dalla squadra di casa</label>
+<input id="gc" type="number" step="0.1" value="1.7">
+
+<label>Gol subiti in media dalla squadra di casa</label>
+<input id="sc" type="number" step="0.1" value="0.9">
+
+<label>Gol segnati in media dalla squadra ospite</label>
+<input id="go" type="number" step="0.1" value="1.3">
+
+<label>Gol subiti in media dalla squadra ospite</label>
+<input id="so" type="number" step="0.1" value="1.2">
+
+<button onclick="analizza()">ANALIZZA PARTITA</button>
+</div>
+
+<div class="card">
+<h3>🎯 RISULTATI DELL'ANALISI</h3>
+<div id="risultato" class="result">
+Inserisci le statistiche per iniziare.
+</div>
+</div>
+
+<div class="card">
+<h3>ℹ️ Informazioni</h3>
+<small>
+Le percentuali sono stime matematiche basate sui dati inseriti.
+Non garantiscono risultati sportivi.
+</small>
+</div>
+
+<script>
+function poisson(lambda,k) {
+  let p=Math.exp(-lambda);
+  for(let i=1;i<=k;i++) p*=lambda/i;
+  return p;
+}
+
+function analizza() {
+  let casa=document.getElementById("casa").value || "Casa";
+  let ospite=document.getElementById("ospite").value || "Ospite";
+
+  let gc=+document.getElementById("gc").value;
+  let sc=+document.getElementById("sc").value;
+  let go=+document.getElementById("go").value;
+  let so=+document.getElementById("so").value;
+
+  if([gc,sc,go,so].some(x=>!Number.isFinite(x)||x<0||x>10)) {
+    alert("Inserisci valori validi da 0 a 10.");
+    return;
+  }
+
+  let xgCasa=(gc+so)/2;
+  let xgOspite=(go+sc)/2;
+
+  let pCasa=[],pOspite=[];
+  for(let i=0;i<=10;i++) {
+    pCasa.push(poisson(xgCasa,i));
+    pOspite.push(poisson(xgOspite,i));
+  }
+
+  let uno=0,ics=0,due=0,over=0,goal=0;
+  let risultati=[];
+
+  for(let i=0;i<=10;i++) {
+    for(let j=0;j<=10;j++) {
+      let p=pCasa[i]*pOspite[j];
+      if(i>j) uno+=p;
+      else if(i===j) ics+=p;
+      else due+=p;
+      if(i+j>=3) over+=p;
+      if(i>0&&j>0) goal+=p;
+      risultati.push({score:i+"-"+j,p:p});
+    }
+  }
+
+  risultati.sort((a,b)=>b.p-a.p);
+
+  const perc=x=>(x*100).toFixed(1)+"%";
+
+  document.getElementById("risultato").innerHTML=`
+  <b>⚽ ${casa} - ${ospite}</b><br><br>
+  Gol attesi casa: ${xgCasa.toFixed(2)}<br>
+  Gol attesi ospite: ${xgOspite.toFixed(2)}<br><br>
+  <b>1X2</b><br>
+  1️⃣ Vittoria casa: ${perc(uno)}<br>
+  ❌ Pareggio: ${perc(ics)}<br>
+  2️⃣ Vittoria ospite: ${perc(due)}<br><br>
+  <b>Altri mercati</b><br>
+  Over 2.5: ${perc(over)}<br>
+  Under 2.5: ${perc(1-over)}<br>
+  Goal: ${perc(goal)}<br>
+  No Goal: ${perc(1-goal)}<br><br><b>🏆 Top 5 risultati esatti</b><br>
+  ${risultati.slice(0,5).map(x=>
+    x.score+" — "+perc(x.p)
+  ).join("<br>")}
+  `;
+}
+</script>
+
+</body>
+</html>
+```
+
+
