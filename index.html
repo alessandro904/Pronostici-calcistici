@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronostici Calcistici 2.0 PRO</title>
+<style>
+body{background:#101827;color:white;font-family:Arial;margin:0;padding:18px}
+header{text-align:center;color:#00e6a0}
+.card{background:#1e293b;padding:18px;border-radius:14px;margin:15px 0}
+input{box-sizing:border-box;width:100%;padding:13px;margin:8px 0 15px;border-radius:8px;border:0;font-size:16px}
+button{width:100%;padding:15px;background:#00d99a;border:0;border-radius:9px;font-weight:bold;font-size:17px}
+label{color:#bdcce0}
+#risultato{line-height:2;font-size:16px}
+small{color:#aab8ca}
+</style>
+</head>
+<body>
+
+<header>
+<h1>⚽ PRONOSTICI</h1>
+<h2>CALCISTICI 2.0 PRO</h2>
+<p>Il tuo analizzatore calcistico</p>
+</header>
+
+<div class="card">
+<h3>🏆 INSERISCI LA PARTITA</h3>
+
+<label>Squadra di casa</label>
+<input id="casa" placeholder="Es. Inter">
+
+<label>Squadra ospite</label>
+<input id="ospite" placeholder="Es. Milan">
+
+<h3>📊 STATISTICHE MEDIE</h3>
+
+<label>Gol fatti in casa</label>
+<input id="gc" type="number" value="1.7" step="0.1">
+
+<label>Gol subiti in casa</label>
+<input id="sc" type="number" value="0.9" step="0.1">
+
+<label>Gol fatti fuori casa</label>
+<input id="go" type="number" value="1.3" step="0.1">
+
+<label>Gol subiti fuori casa</label>
+<input id="so" type="number" value="1.2" step="0.1">
+
+<button onclick="analizza()">ANALIZZA PARTITA</button>
+</div>
+
+<div class="card">
+<h3>🎯 PRONOSTICI E PROBABILITÀ</h3>
+<div id="risultato">In attesa di analisi...</div>
+</div>
+
+<div class="card">
+<h3>ℹ️ INFORMAZIONI</h3>
+<small>Le percentuali sono stime matematiche basate sui dati inseriti. Non garantiscono vincite.</small>
+</div>
+
+<script>
+function poisson(l,k){
+let p=Math.exp(-l);
+for(let i=1;i<=k;i++)p*=l/i;
+return p;
+}
+
+function analizza(){
+
+let casa=document.getElementById("casa").value.trim();
+let ospite=document.getElementById("ospite").value.trim();
+
+let gc=Number(document.getElementById("gc").value);
+let sc=Number(document.getElementById("sc").value);
+let go=Number(document.getElementById("go").value);
+let so=Number(document.getElementById("so").value);
+
+if(!casa||!ospite){
+alert("Inserisci entrambe le squadre");
+return;
+}
+
+if([gc,sc,go,so].some(x=>!Number.isFinite(x)||x<0||x>10)){
+alert("Inserisci statistiche valide da 0 a 10");
+return;
+}
+
+let lc=(gc+so)/2;
+let lo=(go+sc)/2;
+
+let uno=0,ics=0,due=0,over=0,goal=0;
+let risultati=[];
+
+for(let i=0;i<=12;i++){
+for(let j=0;j<=12;j++){
+
+let p=poisson(lc,i)*poisson(lo,j);
+
+if(i>j)uno+=p;
+else if(i===j)ics+=p;
+else due+=p;
+
+if(i+j>=3)over+=p;
+if(i>0&&j>0)goal+=p;
+
+risultati.push({score:i+"-"+j,p:p});
+}
+}
+
+risultati.sort((a,b)=>b.p-a.p);
+
+let perc=x=>(x*100).toFixed(1)+"%";
+
+document.getElementById("risultato").innerHTML=`
+<strong>${casa} - ${ospite}</strong><br><br>
+Gol attesi casa: ${lc.toFixed(2)}<br>
+Gol attesi ospite: ${lo.toFixed(2)}<br><br>
+
+<strong>PRONOSTICO 1X2</strong><br>
+1: ${perc(uno)}<br>
+X: ${perc(ics)}<br>
+2: ${perc(due)}<br><br>
+
+<strong>OVER / UNDER</strong><br>
+Over 2.5: ${perc(over)}<br>
+Under 2.5: ${perc(1-over)}<br><br>
+
+<strong>GOAL / NO GOAL</strong><br>
+Goal: ${perc(goal)}<br>
+No Goal: ${perc(1-goal)}<br><br>
+
+<strong>TOP 5 RISULTATI ESATTI</strong><br>
+${risultati.slice(0,5).map(x=>x.score+" : "+perc(x.p)).join("<br>")}
+`;
+}
+</script>
+
+</body>
+</html>
