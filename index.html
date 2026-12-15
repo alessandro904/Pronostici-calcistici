@@ -92,10 +92,10 @@ Non sono garanzie di risultato. Non costituiscono consigli di scommessa.
 </p>
 
 <script>
-function poisson(l,k){
- let p=Math.exp(-l);
- for(let i=1;i<=k;i++)p*=l/i;
- return p;
+function poisson(lambda,k){
+let p=Math.exp(-lambda);
+for(let i=1;i<=k;i++)p*=lambda/i;
+return p;
 }
 
 function percent(v){
@@ -104,49 +104,86 @@ function percent(v){
 
 function analizza(){
 
- const casa=document.getElementById("casa").value.trim();
- const ospite=document.getElementById("ospite").value.trim();
+const casa=document.getElementById("casa").value.trim();
+const ospite=document.getElementById("ospite").value.trim();
 
- const ids=["gfCasa","gsCasa","gfOspite","gsOspite"];
- const valori=ids.map(id=>document.getElementById(id).value);
+const ids=["gfCasa","gsCasa","gfOspite","gsOspite"];
+const valori=ids.map(id=>document.getElementById(id).value);
 
- if(!casa||!ospite||valori.some(v=>v===""||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>10)){
-  alert("Inserisci le squadre e tutte le statistiche (da 0 a 10).");
-  return;
- }
+if(!casa || !ospite || valori.some(v=>
+v.trim()==="" || !Number.isFinite(Number(v)) ||
+Number(v)<0 || Number(v)>10
+)){
+alert("Inserisci le squadre e tutte le statistiche (da 0 a 10).");
+return;
+}
 
- const [gfC,gsC,gfO,gsO]=valori.map(Number);
+const [gfC,gsC,gfO,gsO]=valori.map(Number);
 
- const x=(gfC+gsO)/2;
- const y=(gfO+gsC)/2;
+const x=(gfC+gsO)/2;
+const y=(gfO+gsC)/2;
 
- let p1=0,px=0,p2=0;
- let over15=0,over25=0,over35=0,btts=0;
- let risultati=[];
+let p1=0,px=0,p2=0;
+let over15=0,over25=0,over35=0,btts=0;
+let risultati=[];
 
- for(let i=0;i<=10;i++){
-  for(let j=0;j<=10;j++){
+for(let i=0;i<=10;i++){
+for(let j=0;j<=10;j++){
 
-   const p=poisson(x,i)*poisson(y,j);
+const p=poisson(x,i)*poisson(y,j);
 
-   if(i>j)p1+=p;
-   else if(i===j)px+=p;
-   else p2+=p;
+if(i>j)p1+=p;
+else if(i===j)px+=p;
+else p2+=p;
 
-   if(i+j>=2)over15+=p;
-   if(i+j>=3)over25+=p;
-   if(i+j>=4)over35+=p;
-   if(i>0&&j>0)btts+=p;
+if(i+j>=2)over15+=p;
+if(i+j>=3)over25+=p;
+if(i+j>=4)over35+=p;
+if(i>0&&j>0)btts+=p;
 
-   risultati.push({score:i+"-"+j,p:p});
-  }
- }
+risultati.push({score:i+"-"+j,p:p});
 
- risultati.sort((a,b)=>b.p-a.p);
+}
+}
 
- const dati=`
- <h3>${casa} - ${ospite}</h3>
- <p>Gol attesi casa: <b>${x.toFixed(2)}</b></p>
- <p>Gol attesi ospite: <b>${y.toFixed(2)}</b></p>
+risultati.sort((a,b)=>b.p-a.p);
 
- <h3>🏆 PRONOSTICO 1X2</h3>
+const totale=p1+px+p2;
+
+if(totale<=0){
+alert("Impossibile calcolare il pronostico.");
+return;
+}
+
+const dati=`
+<h3>${casa} - ${ospite}</h3>
+
+<p>Gol attesi casa: <b>${x.toFixed(2)}</b></p>
+<p>Gol attesi ospite: <b>${y.toFixed(2)}</b></p>
+
+<h3>🏆 PRONOSTICO 1X2</h3>
+
+<p>1 - Vittoria casa: <b>${percent(p1/totale)}</b></p>
+<p>X - Pareggio: <b>${percent(px/totale)}</b></p>
+<p>2 - Vittoria ospite: <b>${percent(p2/totale)}</b></p>
+
+<h3>⚽ OVER / UNDER</h3>
+
+<p>Over 1.5: ${percent(over15/totale)}</p>
+<p>Over 2.5: ${percent(over25/totale)}</p>
+<p>Over 3.5: ${percent(over35/totale)}</p>
+
+<h3>Entrambe le squadre segnano</h3>
+<p>${percent(btts/totale)}</p>
+
+<h3>Risultati esatti più probabili</h3>
+
+${risultati.slice(0,5).map(r=>
+`<p>${r.score}: ${percent(r.p/totale)}</p>`
+).join("")}
+`;
+
+document.getElementById("output").innerHTML=dati;
+document.getElementById("risultati").hidden=false;
+
+}
