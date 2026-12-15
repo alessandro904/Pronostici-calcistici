@@ -189,4 +189,110 @@ document.getElementById("output").innerHTML=dati;
 document.getElementById("risultati").hidden=false;
 
 }
-</script> </body> </html> 
+async function caricaStatistiche() {
+ try {
+  const casa = document.getElementById("casa").value.trim();
+  const ospite = document.getElementById("ospite").value.trim();
+
+  if (!casa || !ospite) {
+   alert("Inserisci entrambe le squadre.");
+   return;
+  }
+
+  async function richiesta(action, params) {
+   const url = new URL("https://pronostici-calcistici.pages.dev/api/football");
+   url.searchParams.set("action", action);
+
+   Object.entries(params).forEach(([k,v]) =>
+    url.searchParams.set(k,v)
+   );
+
+   const r = await fetch(url);
+   const d = await r.json();
+
+   if (!r.ok || (d.errors && Object.keys(d.errors).length))
+    throw new Error(JSON.stringify(d.errors || d));
+
+   return d.response;
+  }
+
+  async function squadra(nome) {
+   const dati = await richiesta("teams", {search:nome});
+
+   const esatta = dati.filter(x =>
+    x.team.name.toLowerCase() === nome.toLowerCase()
+   );
+
+   if (esatta.length === 1) return esatta[0].team;
+
+   if (dati.length === 1) return dati[0].team;
+
+   throw new Error("Squadra non identificata univocamente: " +
+    nome + ". Prova con il nome completo.");
+  }
+
+  async function statistiche(nome) {
+   const team = await squadra(nome);
+
+   const anno = new Date().getMonth() >= 7
+    ? new Date().getFullYear()
+    : new Date().getFullYear()-1;
+
+   const partite = await richiesta("fixtures", {
+    team:team.id,
+    season:anno,
+    last:30
+   });
+
+   const giocate = partite.filter(p =>
+    ["FT","AET","PEN"].includes(p.fixture.status.short)
+   );
+
+   function media(trasferta, fatto) {
+    const lista = giocate
+     .filter(p => trasferta
+      ? p.teams.away.id === team.id
+      : p.teams.home.id === team.id
+     )
+     .sort((a,b) => b.fixture.timestamp-a.fixture.timestamp)
+     .slice(0,10);
+
+    if (!lista.length)
+     throw new Error("Statistiche insufficienti per " + nome);
+
+    return lista.reduce((s,p) =>
+     s + (fatto
+      ? (trasferta ? p.goals.away : p.goals.home)
+      : (trasferta ? p.goals.home : p.goals.away)
+     ),0) / lista.length;
+   }
+
+   return {
+    gf:media(false,true),
+    gs:media(false,false),
+    gfTrasferta:media(true,true),
+    gsTrasferta:media(true,false)
+   };
+  }
+
+  const [s1,s2] = await Promise.all([
+   statistiche(casa),
+   statistiche(ospite)
+  ]);
+
+  document.getElementById("gfCasa").value=s1.gf.toFixed(2);
+  document.getElementById("gsCasa").value=s1.gs.toFixed(2);
+  document.getElementById("gfOspite").value=s2.gfTrasferta.toFixed(2);
+  document.getElementById("gsOspite").value=s2.gsTrasferta.toFixed(2);
+
+  alert("Statistiche recuperate correttamente!");
+
+ } catch(e) {
+  alert("Errore nel recupero dati: " + e.message);
+ }
+}
+</script> </body> </html>
+
+
+
+
