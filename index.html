@@ -217,19 +217,35 @@ async function caricaStatistiche() {
   }
 
   async function squadra(nome) {
-   const dati = await richiesta("teams", {search:nome});
+  const dati = await richiesta("teams", {search: nome});
 
-   const esatta = dati.filter(x =>
-    x.team.name.toLowerCase() === nome.toLowerCase()
-   );
+  const normalizza = s => (s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
 
-   if (esatta.length === 1) return esatta[0].team;
+  const esatte = dati.filter(x =>
+    normalizza(x.team?.name) === normalizza(nome)
+  );
 
-   if (dati.length === 1) return dati[0].team;
+  if (esatte.length === 1) return esatte[0].team;
 
-   throw new Error("Squadra non identificata univocamente: " +
-    nome + ". Prova con il nome completo.");
+  if (esatte.length > 1) {
+    const italiane = esatte.filter(x =>
+      normalizza(x.team?.country) === "italy"
+    );
+
+    if (italiane.length === 1) return italiane[0].team;
+
+    const conCodice = esatte.filter(x => x.team?.code);
+
+    if (conCodice.length === 1) return conCodice[0].team;
   }
+
+  throw new Error("Squadra non identificata univocamente: " + nome);
+}
+
 
   async function statistiche(nome) {
    const team = await squadra(nome);
