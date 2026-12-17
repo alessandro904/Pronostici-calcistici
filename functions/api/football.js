@@ -32,9 +32,13 @@ export async function onRequestGet({ request, env }) {
 
     const cache = caches.default;
 
-const cacheKey = new Request(url.toString(), {
+const cacheUrl = new URL(url.toString());
+cacheUrl.searchParams.set("_cacheVersion", "2");
+
+const cacheKey = new Request(cacheUrl.toString(), {
   method: "GET"
 });
+  
 
 const cached = await cache.match(cacheKey);
 
@@ -53,15 +57,23 @@ const response = await fetch(
 
 const data = await response.json();
 
+const hasApiErrors = Boolean(
+  data?.errors &&
+  (typeof data.errors !== "object" ||
+   Object.keys(data.errors).length > 0)
+);
+
 const result = Response.json(data, {
   status: response.status,
   headers: {
-   "Cache-Control": "public, max-age=3600"
-
+    "Cache-Control":
+      response.ok && !hasApiErrors
+        ? "public, max-age=3600"
+        : "no-store"
   }
 });
 
-if (response.ok) {
+if (response.ok && !hasApiErrors) {
   await cache.put(cacheKey, result.clone());
 }
 
