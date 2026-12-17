@@ -106,7 +106,7 @@ async function analizza(){
 
 const casa=document.getElementById("casa").value.trim();
 const ospite=document.getElementById("ospite").value.trim();
- await caricaStatistiche();
+if (!(await caricaStatistiche())) return;
 
 const ids=["gfCasa","gsCasa","gfOspite","gsOspite"];
 const valori=ids.map(id=>document.getElementById(id).value);
@@ -208,13 +208,33 @@ async function caricaStatistiche() {
     url.searchParams.set(k,v)
    );
 
-   const r = await fetch(url);
-   const d = await r.json();
+   const chiaveCache = "apiCache:" + url.toString();
 
-   if (!r.ok || (d.errors && Object.keys(d.errors).length))
+let voceCache = null;
+
+try {
+    voceCache = JSON.parse(
+        sessionStorage.getItem(chiaveCache) || "null"
+    );
+} catch(e) {}
+
+if (voceCache && Date.now() - voceCache.timestamp < 600000) {
+    return voceCache.response;
+}
+
+const r = await fetch(url);
+const d = await r.json();
+
+if (!r.ok || (d.errors && Object.keys(d.errors).length))
     throw new Error(JSON.stringify(d.errors || d));
 
-   return d.response;
+sessionStorage.setItem(chiaveCache, JSON.stringify({
+    timestamp: Date.now(),
+    response: d.response
+}));
+
+return d.response;
+
   }
 
   async function squadra(nome) {
