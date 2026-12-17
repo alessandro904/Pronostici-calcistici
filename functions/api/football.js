@@ -30,23 +30,41 @@ export async function onRequestGet({ request, env }) {
     const params = new URLSearchParams(url.searchParams);
     params.delete("action");
 
-    const response = await fetch(
-      `https://v3.football.api-sports.io/${endpoint}?${params}`,
-      {
-        headers: {
-          "x-apisports-key": env.API_FOOTBALL_KEY
-        }
-      }
-    );
+    const cache = caches.default;
 
-    const data = await response.json();
+const cacheKey = new Request(url.toString(), {
+  method: "GET"
+});
 
-    return Response.json(data, {
-      status: response.status,
-      headers: {
-        "Cache-Control": "no-store"
-      }
-    });
+const cached = await cache.match(cacheKey);
+
+if (cached) {
+  return cached;
+}
+
+const response = await fetch(
+  `https://v3.football.api-sports.io/${endpoint}?${params.toString()}`,
+  {
+    headers: {
+      "x-apisports-key": env.API_FOOTBALL_KEY
+    }
+  }
+);
+
+const data = await response.json();
+
+const result = Response.json(data, {
+  status: response.status,
+  headers: {
+    "Cache-Control": "public, max-age=60"
+  }
+});
+
+if (response.ok) {
+  await cache.put(cacheKey, result.clone());
+}
+
+return result;
 
   } catch (error) {
     return Response.json({
