@@ -69,9 +69,19 @@ const result = Response.json(data, {
     "Cache-Control":
       response.ok && !hasApiErrors
         ? "public, max-age=3600"
-        : "no-store"
+        : "no-store",
+
+    "X-Debug-API-Limit":
+      response.headers.get("X-RateLimit-Limit") || "assente",
+
+    "X-Debug-API-Remaining":
+      response.headers.get("X-RateLimit-Remaining") || "assente",
+
+    "X-Debug-API-Daily-Remaining":
+      response.headers.get("x-ratelimit-requests-remaining") || "assente"
   }
 });
+
 
 if (response.ok && !hasApiErrors) {
   await cache.put(cacheKey, result.clone());
