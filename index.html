@@ -291,12 +291,10 @@ return d.response;
 
 
 
-   const partite = await richiesta("fixtures", {
-    team:team.id,
-    season:anno,
-    last:30
-   });
-
+  const partite = await richiesta("fixtures", {
+  team: team.id,
+  season: anno
+});
    const giocate = partite.filter(p =>
     ["FT","AET","PEN"].includes(p.fixture.status.short)
    );
