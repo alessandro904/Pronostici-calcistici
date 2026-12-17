@@ -225,7 +225,7 @@ if (voceCache && Date.now() - voceCache.timestamp < 600000) {
 }
 
 const richiestaInCoda = codaRichiesteApi.then(async () => {
-  const attesa = 6500 - (Date.now() - ultimaRichiestaApi);
+  const attesa = 15000 - (Date.now() - ultimaRichiestaApi);
 
   if (attesa > 0) {
     await new Promise(resolve => setTimeout(resolve, attesa));
