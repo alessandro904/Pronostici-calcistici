@@ -271,9 +271,10 @@ return d.response;
   async function statistiche(nome) {
    const team = await squadra(nome);
 
-   const anno = new Date().getMonth() >= 7
-    ? new Date().getFullYear()
-    : new Date().getFullYear()-1;
+  const anno = 2024;
+
+
+
 
    const partite = await richiesta("fixtures", {
     team:team.id,
