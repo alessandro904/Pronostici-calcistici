@@ -56,7 +56,8 @@ const data = await response.json();
 const result = Response.json(data, {
   status: response.status,
   headers: {
-    "Cache-Control": "public, max-age=600"
+   "Cache-Control": "public, max-age=3600"
+
   }
 });
 
