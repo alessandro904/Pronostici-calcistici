@@ -102,10 +102,11 @@ function percent(v){
  return (v*100).toFixed(1)+"%";
 }
 
-function analizza(){
+async function analizza(){
 
 const casa=document.getElementById("casa").value.trim();
 const ospite=document.getElementById("ospite").value.trim();
+ if (!(await caricaStatistiche())) return;
 
 const ids=["gfCasa","gsCasa","gfOspite","gsOspite"];
 const valori=ids.map(id=>document.getElementById(id).value);
@@ -301,10 +302,10 @@ async function caricaStatistiche() {
   document.getElementById("gfOspite").value=s2.gfTrasferta.toFixed(2);
   document.getElementById("gsOspite").value=s2.gsTrasferta.toFixed(2);
 
-  alert("Statistiche recuperate correttamente!");
+  alert("Statistiche recuperate correttamente!");return true;
 
  } catch(e) {
-  alert("Errore nel recupero dati: " + e.message);
+  alert("Errore nel recupero dati: " + e.message);return false;
  }
 }
 </script> </body> </html>
