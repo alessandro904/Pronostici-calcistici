@@ -106,7 +106,7 @@ async function analizza(){
 
 const casa=document.getElementById("casa").value.trim();
 const ospite=document.getElementById("ospite").value.trim();
- if (!(await caricaStatistiche())) return;
+ await caricaStatistiche();
 
 const ids=["gfCasa","gsCasa","gfOspite","gsOspite"];
 const valori=ids.map(id=>document.getElementById(id).value);
