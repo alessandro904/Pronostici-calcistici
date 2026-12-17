@@ -190,6 +190,8 @@ document.getElementById("output").innerHTML=dati;
 document.getElementById("risultati").hidden=false;
 
 }
+let codaRichiesteApi = Promise.resolve();
+let ultimaRichiestaApi = 0;
 async function caricaStatistiche() {
  try {
   const casa = document.getElementById("casa").value.trim();
@@ -222,7 +224,20 @@ if (voceCache && Date.now() - voceCache.timestamp < 600000) {
     return voceCache.response;
 }
 
-const r = await fetch(url);
+const richiestaInCoda = codaRichiesteApi.then(async () => {
+  const attesa = 6500 - (Date.now() - ultimaRichiestaApi);
+
+  if (attesa > 0) {
+    await new Promise(resolve => setTimeout(resolve, attesa));
+  }
+
+  ultimaRichiestaApi = Date.now();
+  return fetch(url);
+});
+
+codaRichiesteApi = richiestaInCoda.then(() => undefined, () => undefined);
+
+const r = await richiestaInCoda;
 const d = await r.json();
 
 if (!r.ok || (d.errors && Object.keys(d.errors).length))
